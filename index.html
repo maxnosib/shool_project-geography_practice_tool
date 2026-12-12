@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Одиссея · Путь героя домой</title>
+<style>
+:root{
+  --sea:#17607d; --sea-deep:#0d4258; --sea-shallow:#4b9ab4;
+  --land:#e9d6ab; --land-hi:#f6e9c9; --coast:#7a5a2e;
+  --ink:#2b1c10; --ink-soft:#5d4526; --parch:#f3e6c8; --parch-deep:#e6d3a8;
+  --route:#d1492f; --tyrian:#b23c24; --aegean:#1f5f7a; --gold:#e0a43c; --gold-deep:#a9761f;
+  --bronze:#c98b3a; --ok:#5d8f3f; --scrim:rgba(20,12,4,.55);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:Georgia,'Times New Roman',serif;background:var(--sea-deep);color:var(--ink);overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+#app{height:100vh;display:flex;flex-direction:column}
+header{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;background:linear-gradient(180deg,#3a2817,#241809);border-bottom:3px solid var(--gold-deep);box-shadow:0 4px 18px rgba(0,0,0,.5);z-index:40;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand .laurel{width:40px;height:40px;flex:none}
+.brand h1{font-size:20px;color:var(--gold);letter-spacing:2px;text-shadow:0 2px 4px rgba(0,0,0,.7);white-space:nowrap}
+.brand small{display:block;font-size:11px;color:#c9b184;font-style:italic;letter-spacing:.5px}
+.hdr-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.chip{background:rgba(224,164,60,.14);border:1.5px solid var(--gold-deep);color:var(--gold);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:bold;white-space:nowrap}
+#startBtn{border:2px solid #7c2b18;background:linear-gradient(180deg,#e05a3f,#b23c24);color:#fff;border-radius:10px;padding:9px 22px;font-size:14px;font-weight:bold;letter-spacing:1px;box-shadow:0 4px 14px rgba(177,60,36,.5);transition:.2s}
+#startBtn:hover{filter:brightness(1.12);transform:translateY(-1px)}
+#startBtn:active{transform:translateY(1px)}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--gold-deep);background:rgba(224,164,60,.12);color:var(--gold);font-size:16px;display:grid;place-items:center;transition:.2s}
+.iconbtn:hover{background:rgba(224,164,60,.28)}
+.iconbtn.off{opacity:.5}
+#stage{flex:1;position:relative;overflow:hidden;background:var(--sea-deep)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map.drag{cursor:grabbing}
+.stop{cursor:pointer}
+.stop .ring{transition:.2s}
+.stop:hover .ring{stroke:#fff;stroke-width:3}
+.stop.done .ring{fill:var(--ok)}
+.stop.active .ring{fill:var(--route)}
+#legend{position:absolute;right:14px;top:14px;z-index:30;background:linear-gradient(180deg,var(--parch),var(--parch-deep));border:2px solid var(--coast);border-radius:12px;padding:12px;width:190px;box-shadow:0 10px 30px rgba(0,0,0,.45);font-size:11.5px}
+#legend h4{font-size:13px;color:var(--ink);border-bottom:2px solid var(--gold-deep);padding-bottom:5px;margin-bottom:8px;letter-spacing:1px}
+.lg{display:flex;align-items:center;gap:8px;margin-bottom:6px;color:var(--ink-soft)}
+.sw{width:18px;height:18px;border-radius:4px;border:1px solid var(--coast);flex:none}
+#legend .keys{margin-top:8px;padding-top:7px;border-top:1px dashed var(--coast);font-size:10px;font-style:italic;color:var(--ink-soft);line-height:1.5}
+#progress{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:30;display:flex;gap:5px;align-items:center;background:rgba(36,24,9,.9);border:2px solid var(--gold-deep);border-radius:999px;padding:8px 14px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:94%;flex-wrap:wrap;justify-content:center}
+.pstep{width:26px;height:26px;border-radius:50%;border:2px solid var(--gold-deep);background:#4a3520;color:var(--gold);font-size:10px;font-weight:bold;display:grid;place-items:center;transition:.2s;cursor:pointer}
+.pstep:hover{transform:scale(1.15)}
+.pstep.done{background:var(--ok);border-color:#7cb85c;color:#fff}
+.pstep.active{background:var(--route);border-color:#fff;color:#fff;transform:scale(1.2)}
+#popup{position:absolute;z-index:60;width:539px;max-width:calc(100% - 24px);background:linear-gradient(180deg,var(--parch),var(--parch-deep));border:3px solid var(--gold-deep);border-radius:12px;box-shadow:0 16px 44px rgba(0,0,0,.6);padding:25px;display:none;animation:pop .35s cubic-bezier(.2,.9,.3,1.3)}
+#popup.show{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+#popup .meander{height:13px;background:repeating-linear-gradient(90deg,var(--gold-deep) 0 6px,transparent 6px 12px);border-radius:2px;margin-bottom:15px;opacity:.7}
+#popup h3{font-size:28.5px;color:#7c2b18;margin-bottom:6.5px;padding-right:42px}
+#popup .num{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#7c2b18;color:var(--parch);font-size:19px;margin-right:9px;vertical-align:5px}
+#popup .loc{font-size:17.5px;font-style:italic;color:var(--ink-soft);margin-bottom:15px}
+#popup .ph{display:block;width:100%;height:238px;max-height:238px;object-fit:cover;object-position:center;border-radius:13px;border:2px solid var(--coast);margin:0 0 15px;box-shadow:0 3px 10px rgba(0,0,0,.28);background:#d9c79e}
+#popup p{font-size:20.5px;line-height:1.55;margin-bottom:17px}
+#popup .x{position:absolute;top:13px;right:13px;width:39px;height:39px;border-radius:50%;border:none;background:#7c2b18;color:var(--parch);font-size:20px;transition:.2s}
+#popup .x:hover{background:var(--route);transform:rotate(90deg)}
+#popup .next{width:100%;border:none;border-radius:11px;padding:15px;background:linear-gradient(180deg,var(--route),#a83a24);color:#fff;font-size:20.5px;font-weight:bold;letter-spacing:.5px;transition:.2s}
+#popup .next:hover{filter:brightness(1.12)}
+#toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:70;background:rgba(36,24,9,.94);border:2px solid var(--gold-deep);color:var(--gold);border-radius:999px;padding:8px 18px;font-size:13px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.show{display:block;animation:pop .3s}
+#finish{position:absolute;inset:0;z-index:80;display:none;place-items:center;background:var(--scrim);backdrop-filter:blur(3px)}
+#finish.show{display:grid}
+#finish .card{width:min(480px,92%);background:linear-gradient(180deg,var(--parch),var(--parch-deep));border:3px solid var(--gold-deep);border-radius:16px;padding:28px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.7);animation:pop .4s}
+#finish h2{font-size:24px;color:#7c2b18;letter-spacing:2px;margin-bottom:8px}
+#finish p{font-size:14px;line-height:1.6;margin-bottom:18px}
+#finish .btn{border:none;border-radius:10px;padding:12px 26px;background:linear-gradient(180deg,var(--route),#a83a24);color:#fff;font-size:14px;font-weight:bold;letter-spacing:1px}
+#zoomctl{position:absolute;right:14px;bottom:14px;z-index:30;display:flex;flex-direction:column;gap:6px}
+#zoomctl button{width:40px;height:40px;border-radius:10px;border:2px solid var(--coast);background:var(--parch);font-size:18px;font-weight:bold;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#zoomctl button:hover{background:var(--gold)}
+@media(max-width:860px){#legend{display:none}.brand h1{font-size:16px}}
+@media(max-width:620px){.brand small{display:none}.chip{display:none}#popup{width:443px}#popup .ph{height:187px}#startBtn{padding:8px 14px;font-size:13px}#zoomctl{bottom:74px;right:10px}#progress{bottom:10px;padding:6px 10px}.pstep{width:23px;height:23px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="brand">
+    <svg class="laurel" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="none" stroke="#e0a43c" stroke-width="2"/><path d="M20 6 L23 18 L20 34 L17 18 Z" fill="#d1492f"/><path d="M6 20 L18 17 L34 20 L18 23 Z" fill="#e0a43c" opacity=".85"/><circle cx="20" cy="20" r="3" fill="#f3e6c8" stroke="#2b1c10"/></svg>
+    <div><h1>ΟΔΥΣΣΕΙΑ · ПУТЬ ГЕРОЯ</h1><small>Странствия Одиссея после Троянской войны · по Гомеру</small></div>
+  </div>
+  <div class="hdr-right">
+    <span class="chip" id="statusChip">⚓ 1 / 14</span>
+    <button id="startBtn">▶ Старт</button>
+    <button class="iconbtn" id="resetBtn" title="Сначала">↺</button>
+    <button class="iconbtn" id="sndBtn" title="Звук">🔊</button>
+  </div>
+</header>
+<div id="stage">
+  <svg id="map" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid meet"></svg>
+  <div id="legend">
+    <h4>Обозначения</h4>
+    <div class="lg"><span class="sw" style="background:var(--land)"></span>Суша</div>
+    <div class="lg"><span class="sw" style="background:var(--sea)"></span>Море</div>
+    <div class="lg"><span class="sw" style="background:var(--route);border-radius:50%"></span>Остановка</div>
+    <div class="lg"><span class="sw" style="background:var(--ok);border-radius:50%"></span>Пройдено</div>
+    <div class="lg"><span class="sw" style="background:var(--gold);border-radius:50%"></span>Предстоящая остановка</div>
+    <div class="keys">Пробел — плыть<br>← → — остановки<br>R — сначала · колесо — масштаб</div>
+  </div>
+  <div id="progress"></div>
+  <div id="zoomctl"><button id="zin">+</button><button id="zout">−</button><button id="zfit" style="font-size:14px">⌂</button></div>
+  <div id="popup"></div>
+  <div id="toast"></div>
+  <div id="finish"><div class="card"><h2>🏠 ΙΘΑΚΗ · ИТАКА</h2><p>Через двадцать лет Одиссей ступил на родную землю. Верная Пенелопа дождалась его, и герой вернул себе дом и царство. Странствие окончено.</p><button class="btn" id="againBtn">↺ Пройти путь снова</button></div></div>
+</div>
+</div>
+
+<script>
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('map');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function E(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function T(p,x,y,s,size,fill,anchor,extra){const t=E('text',Object.assign({x,y,'font-size':size,fill,'text-anchor':anchor||'middle','font-family':'Georgia,serif'},extra||{}),p);t.textContent=s;return t;}
+function anim(el,attr,vals,dur,extra){if(reduced)return;E('animate',Object.assign({attributeName:attr,values:vals,dur,repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.4 0 .6 1;.4 0 .6 1'},extra||{}),el);}
+const X=lon=>(lon+7)*30, Y=lat=>(47.5-lat)*38;
+const pts=str=>str.trim().split(/\s+/).map(pr=>{const[a,b]=pr.split(',').map(Number);return[X(a),Y(b)];});
+function smoothClosed(P){const n=P.length;let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+ for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+  d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;}
+ return d+'Z';}
+function smoothOpen(P){let d=`M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+ for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+  d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;}
+ return d;}
+
+const STOPS=[
+{n:'Илион (Троя)',loc:'Малая Азия · пролив Дарданеллы',lon:26.2,lat:39.9,lx:16,ly:6,la:'start',img:'1_troya.png',d:'После десятилетней осады греки взяли Трою деревянным конём — хитрость Одиссея. Разграбив город, герой отплывает домой на Итаку, но гнев Посейдона обрекает его на долгие странствия.'},
+{n:'Киконы (Исмар)',loc:'Фракия · север Эгейского моря',lon:25.5,lat:40.9,lx:-16,ly:-10,la:'end',img:'2_ismar.png',d:'Первая остановка. Одиссей разграбил город киконов, но воины задержались, празднуя добычу. Киконы призвали подкрепление и атаковали берег — с каждого корабля погибло по шесть человек.'},
+{n:'Лотофаги',loc:'Северная Африка · берег Ливии',lon:10.5,lat:33.5,lx:0,ly:30,la:'middle',img:'3_lotofag.png',d:'Здесь люди вкушают сладкий лотос и забывают родину, семью и дом. Одиссей силой тащит плачущих товарищей на корабли и приказывает привязать их к скамьям, чтобы спасти от забвения.'},
+{n:'Циклоп Полифем',loc:'Сицилия · пещера великана',lon:14.6,lat:37.4,lx:-16,ly:12,la:'end',img:'4_cuklop.png',d:'Одноглазый сын Посейдона сожрал шестерых спутников. Одиссей напоил его вином, ослепил раскалённым колом и выбрался, привязавшись к брюхам баранов. Назвавшись «Никто», он навлек на себя гнев моря.'},
+{n:'Остров Эола',loc:'Эолийские острова',lon:14.9,lat:38.6,lx:-16,ly:-8,la:'end',img:'5_ioliya.png',d:'Повелитель ветров Эол подарил кожаный мех, где заперты все бурные ветры. Но у самой Итаки любопытные спутники развязали мех — и буря отбросила флотилию назад, к острову.'},
+{n:'Лестригоны',loc:'Сардиния · страна великанов',lon:9.0,lat:41.1,lx:-16,ly:-8,la:'end',img:'6_laestrygonians.png',d:'Великаны-людоеды обрушили на гавань скалы и погубили одиннадцать из двенадцати кораблей. Спасся лишь корабль Одиссея, стоявший на якоре вне бухты.'},
+{n:'Цирцея',loc:'Остров Ээя · запад Италии',lon:13.0,lat:41.2,lx:-16,ly:2,la:'end',img:'7_cerceya.png',d:'Волшебница превратила спутников в свиней. С помощью Гермеса Одиссей рассеял чары и провёл у Цирцеи год. Она же указала ему путь в царство мёртвых и предостерегла о сиренах.'},
+{n:'Царство Аида',loc:'Край Океана · вход в Аид',lon:11.5,lat:45.0,lx:0,ly:-18,la:'middle',img:'8_aid.png',d:'Одиссей приносит жертвы и вызывает тени умерших. Пророк Тиресий открывает ему путь домой, а тень матери Антиклеи рассказывает, что творится на Итаке. Самое страшное из странствий.'},
+{n:'Сирены',loc:'Между Италией и Сицилией',lon:14.3,lat:40.4,lx:16,ly:-10,la:'start',img:'9_sireni.png',d:'Пение сирен губит моряков. Одиссей залепил уши спутников воском, а себя велел привязать к мачте — и услышал роковую песнь, оставшись живым.'},
+{n:'Сцилла и Харибда',loc:'Мессинский пролив',lon:15.6,lat:38.1,lx:18,ly:2,la:'start',img:'10_scila_charidba.png',d:'Шестиголовая Сцилла хватает людей с палубы, Харибда трижды в день глотает море. Одиссей выбирает меньшее зло — Сциллу — и теряет шестерых лучших воинов.'},
+{n:'Остров Гелиоса',loc:'Тринакрия · Сицилия',lon:14.9,lat:36.9,lx:0,ly:30,la:'middle',img:'11_trinakiriya.png',d:'Голодные спутники нарушили запрет и зарезали священных быков солнца. Зевс поразил корабль молнией; все погибли, кроме Одиссея, уцепившегося за киль.'},
+{n:'Калипсо (Огигия)',loc:'Дальний запад · остров нимфы',lon:-1.0,lat:36.2,lx:0,ly:-18,la:'middle',img:'12_ogigiya.png',d:'Нимфа Калипсо спасла героя и семь лет держала его, обещая бессмертие. Но Одиссей тосковал по дому, и по приказу Зевса она отпустила его на плоту.'},
+{n:'Феаки (Схерия)',loc:'Корфу · остров мореплавателей',lon:19.9,lat:39.6,lx:0,ly:-18,la:'middle',img:'13_scheriya.png',d:'Царь Алкиной принял потерпевшего крушение Одиссея, выслушал рассказ о всех странствиях и на волшебном корабле доставил героя домой.'},
+{n:'Итака',loc:'Родной остров · Ионическое море',lon:20.6,lat:38.4,lx:16,ly:14,la:'start',img:'14_itaka.png',d:'Двадцать лет спустя Одиссей узнаёт родной берег. Переодевшись нищим, он губит женихов, осаждавших Пенелопу, и возвращает себе дом, жену и царство.'}
+];
+STOPS.forEach(s=>{s.x=X(s.lon);s.y=Y(s.lat);});
+
+/* ---------- defs ---------- */
+const defs=E('defs',{},svg);
+const seaG=E('radialGradient',{id:'seaG',cx:'45%',cy:'45%',r:'80%'},defs);
+E('stop',{offset:'0%','stop-color':'#2f89a6'},seaG);E('stop',{offset:'55%','stop-color':'#17607d'},seaG);E('stop',{offset:'100%','stop-color':'#0d4258'},seaG);
+const landG=E('linearGradient',{id:'landG',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+E('stop',{offset:'0%','stop-color':'#f6e9c9'},landG);E('stop',{offset:'100%','stop-color':'#e2cd9e'},landG);
+const sh=E('filter',{id:'sh',x:'-60%',y:'-60%',width:'220%',height:'220%'},defs);
+E('feDropShadow',{dx:'0',dy:'2',stdDeviation:'2','flood-color':'#000','flood-opacity':'.5'},sh);
+const shipSh=E('filter',{id:'shipSh',x:'-40%',y:'-40%',width:'180%',height:'180%'},defs);
+E('feDropShadow',{dx:'1',dy:'3',stdDeviation:'2.2','flood-color':'#04202c','flood-opacity':'.55'},shipSh);
+const soft=E('filter',{id:'soft',x:'-40%',y:'-40%',width:'180%',height:'180%'},defs);
+E('feGaussianBlur',{stdDeviation:'1.6'},soft);
+const glow=E('filter',{id:'glow',x:'-80%',y:'-80%',width:'260%',height:'260%'},defs);
+E('feDropShadow',{dx:'0',dy:'0',stdDeviation:'4','flood-color':'#ff7a5c','flood-opacity':'.8'},glow);
+const waveP=E('pattern',{id:'wave',width:'60',height:'24',patternUnits:'userSpaceOnUse'},defs);
+E('path',{d:'M0 12 q7 -6 15 0 t15 0 t15 0 t15 0',fill:'none',stroke:'#ffffff','stroke-width':'1',opacity:'.10'},waveP);
+const clipSea=E('clipPath',{id:'clipSea'},defs);
+/* ship gradients */
+const hullG=E('linearGradient',{id:'hullG',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+E('stop',{offset:'0%','stop-color':'#8a5626'},hullG);E('stop',{offset:'45%','stop-color':'#6b4019'},hullG);E('stop',{offset:'100%','stop-color':'#3d240e'},hullG);
+const sailG=E('linearGradient',{id:'sailG',x1:'0',y1:'0',x2:'1',y2:'.3'},defs);
+E('stop',{offset:'0%','stop-color':'#cdb68d'},sailG);E('stop',{offset:'30%','stop-color':'#f7eed8'},sailG);E('stop',{offset:'72%','stop-color':'#f2e4c6'},sailG);E('stop',{offset:'100%','stop-color':'#d3bb92'},sailG);
+const bronzeG=E('linearGradient',{id:'bronzeG',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+E('stop',{offset:'0%','stop-color':'#f0c274'},bronzeG);E('stop',{offset:'50%','stop-color':'#c98b3a'},bronzeG);E('stop',{offset:'100%','stop-color':'#8a5a1e'},bronzeG);
+const mastG=E('linearGradient',{id:'mastG',x1:'0',y1:'0',x2:'1',y2:'0'},defs);
+E('stop',{offset:'0%','stop-color':'#4a2f16'},mastG);E('stop',{offset:'45%','stop-color':'#8a5626'},mastG);E('stop',{offset:'100%','stop-color':'#3d240e'},mastG);
+const auraG=E('radialGradient',{id:'auraG',cx:'50%',cy:'50%',r:'50%'},defs);
+E('stop',{offset:'0%','stop-color':'#ffd98a','stop-opacity':'.42'},auraG);E('stop',{offset:'60%','stop-color':'#e0a43c','stop-opacity':'.14'},auraG);E('stop',{offset:'100%','stop-color':'#e0a43c','stop-opacity':'0'},auraG);
+
+/* ---------- world ---------- */
+const world=E('g',{id:'world'},svg);
+E('rect',{x:-500,y:-500,width:2400,height:1800,fill:'url(#landG)'},world);
+const mtn=E('g',{fill:'#b99a63',opacity:'.5'},world);
+[[-4,40],[-3,41],[2,45.5],[3,46],[12,44.4],[13,43.6],[22,40.2],[23,40.8],[31,39.2],[33,39.8],[35,38.8],[8,34.2],[10,34.8],[17,30],[20,30.6],[30,30],[32,30.6],[-6,40]].forEach(([lo,la])=>{
+  const x=X(lo),y=Y(la);E('path',{d:`M${x} ${y-9} L${x+8} ${y+7} L${x-8} ${y+7} Z`},mtn);});
+
+/* ---------- зелёные поля и горные хребты ---------- */
+const vegG=E('linearGradient',{id:'vegG',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+E('stop',{offset:'0%','stop-color':'#a6c878'},vegG);E('stop',{offset:'100%','stop-color':'#7ba64f'},vegG);
+const fields=E('g',{},world);
+const field=p=>E('path',{d:smoothClosed(pts(p)),fill:'url(#vegG)',opacity:'.55'},fields);
+field('-2,47.4 7,47.4 7.5,44.5 5,43.2 1,42.6 -2.5,43.5');
+field('-9.5,43.8 -3,44.2 -0.5,43 -1.5,41 -5,40 -9,41.5');
+field('6.8,45.2 9.5,45.8 12.8,45.4 13.4,44 11,43.2 8.2,43.6');
+field('19.3,43 22.5,43.8 25.8,43.4 26.2,41.8 24.5,41.2 22,41 20,41.8 19.4,42.5');
+field('21.3,39.8 22.8,40.2 24.2,40 24.6,39 23.6,38.2 22.6,37.2 21.6,37.6 21.5,38.5');
+field('26.2,40.8 29,41.2 31.5,40.5 31.8,38.8 30,37.6 27.6,37.2 26.2,38.4 25.8,39.6');
+field('25.8,41.3 27.8,41.6 29.3,41.1 28.2,40.1 26.3,40.1');
+field('34.6,36.4 35.9,36.6 36.5,35 35.8,33.4 34.9,34.3');
+field('28.6,30.7 28.9,31.5 30.8,31.6 31.6,30.9 30.6,30.2 29.3,30.1');
+field('-2.5,35.2 -1,33.8 2.5,33.3 6,34.2 8.8,35.4 8.2,36.2 4.5,35.5 0.5,35.3');
+function grove(lo,la){const g=E('g',{transform:`translate(${X(lo).toFixed(1)} ${Y(la).toFixed(1)})`,opacity:'.6'},fields);
+ [[0,0,3,2],[-4,2,2.4,1.5],[3.6,1.6,2.2,1.4]].forEach(([dx,dy,rx,ry])=>E('ellipse',{cx:dx,cy:dy,rx:rx,ry:ry,fill:'#5d8f3f'},g));}
+[[22.9,38.6],[21.9,38.1],[23.2,39.2],[27.5,39.6],[29,38.8],[11.2,42.7],[25.6,41],[19.9,41.3]].forEach(([lo,la])=>grove(lo,la));
+const mtns=E('g',{},world);
+function peak(lo,la,h){
+ const x=X(lo),y=Y(la),w=h*.9;
+ E('path',{d:`M${(x-w).toFixed(1)} ${y} L${x} ${(y-h).toFixed(1)} L${(x+w).toFixed(1)} ${y} Z`,fill:'#a88e60'},mtns);
+ E('path',{d:`M${x} ${(y-h).toFixed(1)} L${(x+w).toFixed(1)} ${y} L${x} ${y} Z`,fill:'#87714a'},mtns);
+ if(h>=13)E('path',{d:`M${x} ${(y-h).toFixed(1)} L${(x+w*.22).toFixed(1)} ${(y-h*.66).toFixed(1)} L${x} ${(y-h*.52).toFixed(1)} L${(x-w*.22).toFixed(1)} ${(y-h*.66).toFixed(1)} Z`,fill:'#f4eee0'},mtns);
+}
+function mrange(lo1,la1,lo2,la2,n,h){
+ for(let i=0;i<n;i++){const t=n>1?i/(n-1):0;
+  peak(lo1+(lo2-lo1)*t+((i%2)?.18:-.14)*(i%3?1:.5), la1+(la2-la1)*t+((i%3)?.12:-.16), h*(.75+((i*37)%10)/20));}
+}
+mrange(-1.6,42.9,2.2,43.3,5,11);
+mrange(5.6,45.3,13.2,46.2,8,15);
+mrange(10.2,43.9,13.8,41.5,7,12);
+mrange(15.8,44.6,19.2,42.6,6,12);
+mrange(22.8,42.9,25.6,42.6,5,11);
+mrange(21.6,39.9,22.6,38.4,4,11);
+mrange(27,37.1,30.8,37.7,6,12);
+mrange(-1.2,33.9,6.8,34.9,8,11);
+
+const SEA='-5.9,36.0 -5.4,36.1 -4.4,36.7 -3.0,36.7 -2.1,36.8 -1.0,37.6 -0.5,38.3 -0.3,39.5 0.2,40.2 0.9,40.7 1.6,41.2 2.2,41.4 3.2,41.9 3.9,42.6 4.8,43.1 5.9,43.1 6.9,43.1 7.6,43.7 8.5,44.2 9.2,44.4 9.9,44.0 10.4,43.4 10.9,42.7 11.6,42.2 12.2,41.7 13.0,41.2 13.7,40.9 14.3,40.6 14.9,40.2 15.4,39.9 15.8,39.4 16.0,38.9 15.9,38.4 15.6,38.0 16.1,37.9 16.5,38.3 16.9,38.8 17.1,39.3 16.9,39.8 16.5,40.1 17.2,40.4 18.0,40.1 18.5,40.1 18.0,40.6 17.2,41.0 16.5,41.4 15.9,41.9 16.2,41.9 15.5,42.3 14.5,42.6 13.6,43.3 12.9,43.9 12.4,44.5 12.3,45.0 13.1,45.5 13.7,45.7 14.4,45.4 15.1,44.6 15.7,43.9 16.5,43.4 17.4,43.0 18.3,42.6 19.1,42.1 19.5,41.5 19.4,40.8 19.8,40.2 20.2,39.7 20.6,39.2 21.0,38.6 21.3,38.2 21.6,37.8 21.7,37.2 22.0,36.7 22.5,36.4 23.0,36.6 23.3,37.1 23.0,37.6 23.2,37.9 23.8,37.9 24.1,38.3 23.6,38.8 23.1,39.2 22.8,39.7 22.6,40.2 23.0,40.6 23.8,40.7 24.6,40.9 25.4,40.9 26.0,40.7 26.3,40.5 26.2,40.1 26.2,39.6 26.6,39.2 26.8,38.7 27.0,38.2 27.2,37.7 27.3,37.2 27.5,36.9 28.1,36.6 28.8,36.6 29.4,36.3 30.1,36.2 30.7,36.5 31.4,36.8 32.1,36.4 32.8,36.1 33.6,36.1 34.4,36.2 35.2,36.5 35.9,36.6 35.9,36.0 35.8,35.4 35.6,34.9 35.4,34.4 35.1,33.8 34.9,33.2 34.6,32.6 34.3,31.9 34.0,31.4 33.4,31.1 32.7,31.1 32.0,31.3 31.3,31.5 30.6,31.5 30.0,31.3 29.4,31.0 28.6,30.9 27.6,31.2 26.4,31.5 25.2,31.7 24.0,32.0 22.8,32.4 21.6,32.7 20.6,32.3 20.0,31.6 19.2,30.8 18.2,30.6 17.2,30.9 16.2,31.3 15.4,31.9 15.1,32.4 14.2,32.7 13.2,32.9 12.2,33.0 11.4,33.2 10.8,33.5 10.2,33.9 10.0,34.4 10.2,34.9 10.6,35.3 10.9,35.7 10.6,36.2 10.2,36.7 10.0,37.1 9.4,37.2 8.8,37.1 8.2,36.9 7.4,36.9 6.6,37.0 5.8,36.9 5.0,36.8 4.0,36.8 3.0,36.8 2.0,36.7 1.0,36.6 0.0,36.2 -1.0,35.8 -2.0,35.3 -3.0,35.2 -4.0,35.2 -5.0,35.4 -5.6,35.8';
+const seaD=smoothClosed(pts(SEA));
+E('path',{d:seaD,fill:'none',stroke:'#bfe0ea','stroke-width':'8',opacity:'.35','stroke-linejoin':'round'},world);
+E('path',{d:seaD,fill:'url(#seaG)',stroke:'#7a5a2e','stroke-width':'2.5','stroke-linejoin':'round'},world);
+E('path',{d:seaD},clipSea);
+E('path',{d:smoothClosed(pts('-12,33 -9.5,34.5 -8.5,35.5 -6.5,36.0 -5.9,36.0 -6.3,36.8 -8.0,37.3 -9.0,38.5 -9.3,40 -8.9,41.8 -9.2,43.0 -8.0,43.8 -6,43.6 -4,43.5 -2,43.4 -1.5,44.5 -2,46 -4,47.8 -12,47.8')),fill:'url(#seaG)',stroke:'#7a5a2e','stroke-width':'2'},world);
+E('path',{d:smoothClosed(pts('28.2,41.2 29.5,41.4 31,41.5 33,42 35,42 37,41.6 39,41.3 41,41.6 41.5,43 39,44 36,44.6 33,44.4 31,43.6 29.5,42.6 28.6,41.8')),fill:'url(#seaG)',stroke:'#7a5a2e','stroke-width':'2'},world);
+E('path',{d:smoothClosed(pts('27.0,40.5 28.0,40.8 29.0,40.7 28.6,40.4 27.6,40.4')),fill:'url(#seaG)',stroke:'#7a5a2e','stroke-width':'1.5'},world);
+E('line',{x1:X(26.3),y1:Y(40.5),x2:X(27.2),y2:Y(40.6),stroke:'#17607d','stroke-width':'4'},world);
+E('line',{x1:X(29.0),y1:Y(41.0),x2:X(29.2),y2:Y(41.4),stroke:'#17607d','stroke-width':'3'},world);
+const waves=E('g',{'clip-path':'url(#clipSea)'},world);
+const waveRect=E('rect',{x:-560,y:-560,width:2520,height:1920,fill:'url(#wave)'},waves);
+if(!reduced)E('animateTransform',{attributeName:'transform',type:'translate',values:'0 0;60 24',dur:'22s',repeatCount:'indefinite'},waveRect);
+['12.4,38.0 13.4,38.1 14.6,38.2 15.3,38.2 15.6,37.9 15.2,37.4 15.0,36.8 14.3,36.7 13.4,37.0 12.6,37.5',
+ '8.2,40.9 8.9,41.2 9.5,41.0 9.7,40.4 9.7,39.7 9.5,39.1 9.0,39.0 8.5,39.0 8.3,39.6 8.2,40.3',
+ '9.3,43.0 9.5,42.6 9.5,42.0 9.4,41.4 9.1,41.4 8.7,41.7 8.6,42.2 8.8,42.6 9.1,42.9',
+ '23.5,35.6 24.3,35.6 25.2,35.4 26.2,35.3 26.2,35.0 25.3,34.9 24.4,35.0 23.6,35.2',
+ '32.3,35.1 33.0,35.4 33.9,35.6 34.6,35.7 34.0,35.1 33.2,34.7 32.5,34.8',
+ '2.4,39.5 3.0,39.8 3.4,39.7 3.2,39.3 2.6,39.3','1.3,38.9 1.6,39.0 1.4,38.7','14.3,35.9 14.6,36.0 14.5,35.7',
+ '19.7,39.8 20.0,39.7 19.9,39.4 19.7,39.5','20.5,38.5 20.7,38.5 20.6,38.2 20.4,38.3',
+ '23.3,38.5 23.8,38.9 24.1,38.8 23.7,38.4 23.4,38.3','26.1,39.2 26.5,39.3 26.4,39.0 26.1,39.0',
+ '25.9,38.4 26.2,38.5 26.1,38.2','27.9,36.4 28.3,36.5 28.2,36.1 27.9,36.2',
+ '25.3,37.1 25.5,37.2 25.4,37.0','25.0,36.4 25.2,36.5 25.1,36.3','24.9,37.0 25.1,37.1 25.0,36.9'
+].forEach(s=>E('path',{d:smoothClosed(pts(s)),fill:'url(#landG)',stroke:'#7a5a2e','stroke-width':'1.6','stroke-linejoin':'round'},world));
+
+/* зелень на островах */
+const fields2=E('g',{},world);
+[['12.8,37.85 14.2,38 14.9,37.55 15.3,37.75 15.4,37.3 14.6,37.05 13.6,37.2 12.8,37.45'],
+ ['8.4,40.3 9.3,40.4 9.5,39.4 8.5,39.2'],
+ ['8.9,42.4 9.3,42.3 9.3,41.8 8.9,41.9'],
+ ['23.8,35.4 25.2,35.3 25.6,35.15 24.6,35.05 23.9,35.15'],
+ ['32.8,35.2 33.8,35.4 34.3,35.45 33.9,35.05 33.2,34.9']
+].forEach(p=>E('path',{d:smoothClosed(pts(p[0])),fill:'url(#vegG)',opacity:'.5'},fields2));
+
+/* ---------- пальмы и достопримечательности древних мест ---------- */
+const landmarks=E('g',{},world);
+/* пальма: ствол + крона с лёгким покачиванием */
+function palm(lo,la,s,ph,lean){
+ const g=E('g',{transform:`translate(${X(lo).toFixed(1)} ${Y(la).toFixed(1)}) scale(${s})`},landmarks);
+ E('path',{d:`M0 0 C ${(lean*2).toFixed(1)} -5 ${(lean*2.6).toFixed(1)} -9 ${(lean*1.4).toFixed(1)} -13`,fill:'none',stroke:'#7a4a22','stroke-width':'1.7','stroke-linecap':'round'},g);
+ const c=E('g',{transform:`translate(${(lean*1.4).toFixed(1)} -13)`},g);
+ if(!reduced)E('animateTransform',{attributeName:'transform',type:'rotate',values:'-2.5 0 0;2.5 0 0;-2.5 0 0',dur:'5.5s',begin:'-'+ph.toFixed(1)+'s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.4 0 .6 1;.4 0 .6 1'},c);
+ [[-10,0,1],[10,0,0],[-8,-5,1],[8,-5,0],[0,-8,0]].forEach(([dx,dy,ci])=>{
+  E('path',{d:`M0 0 C ${(dx*.3).toFixed(1)} ${(dy*.45-1.5).toFixed(1)} ${(dx*.7).toFixed(1)} ${(dy*.85-.5).toFixed(1)} ${dx} ${dy} C ${(dx*.7).toFixed(1)} ${(dy+1.4).toFixed(1)} ${(dx*.3).toFixed(1)} ${(dy*.3+1.2).toFixed(1)} 0 0`,fill:ci?'#3a7031':'#468a3e',opacity:'.95'},c);});
+ E('circle',{cx:-1.4,cy:1,r:.9,fill:'#5d4526'},c);E('circle',{cx:1.4,cy:1,r:.9,fill:'#5d4526'},c);
+}
+[[6.7,32.4,1,.0,-.6],[7.6,33.3,.85,1.2,.5],[6.2,32,.8,2.1,-.4],
+ [3.3,32.4,.95,2.9,-.5],[2.2,33,.85,.8,.4],[9,32.7,1,1.5,.5],
+ [10.9,32.4,1.05,.5,.6],[12.3,32.3,.9,1.7,-.5],[11.6,32.2,1,2.9,-.5],
+ [16.6,30.4,1.05,2.4,-.6],[18.9,30,1,1.4,.5],
+ [31.9,30.3,.9,1.9,.4],[29.3,30.3,.85,2.7,-.5],
+ [-2.3,34.1,1,.4,.5],[-1.1,33.5,.85,1.6,-.4],[1.4,33.3,.95,2.6,.5],
+ [24.55,35.25,.8,1.1,.3],[33.25,35.1,.85,2.8,-.5]
+].forEach(([lo,la,s,ph,ln])=>palm(lo,la,s,ph,ln));
+/* оазис: пруд + верблюды */
+E('ellipse',{cx:X(7.0),cy:Y(32.8),rx:7,ry:3.5,fill:'#4b9ab4',stroke:'#7a5a2e','stroke-width':'1',opacity:'.9'},landmarks);
+function camel(lo,la,flip){
+ const g=E('g',{transform:`translate(${X(lo).toFixed(1)} ${Y(la).toFixed(1)}) scale(${flip?-1:1} 1)`},landmarks);
+ E('path',{d:'M-6 0 Q-6 -3 -3.5 -3 Q-2.5 -5.5 -1 -3 Q.5 -5.5 2 -3 Q4.5 -3 4.5 0 L4 1 L-5.5 1 Z',fill:'#8a6238',stroke:'#6b4a2a','stroke-width':'.6'},g);
+ E('path',{d:'M4 -2 C 5.5 -4 6 -6 5.8 -7.5 L7 -7.8',fill:'none',stroke:'#8a6238','stroke-width':'1.6','stroke-linecap':'round'},g);
+ E('circle',{cx:7,cy:-7.8,r:1,fill:'#8a6238'},g);
+ [-4.5,-2,1.5,4].forEach(lx=>E('line',{x1:lx,y1:1,x2:lx,y2:5,stroke:'#6b4a2a','stroke-width':'1','stroke-linecap':'round'},g));
+ E('path',{d:'M-6 -1 L-7.2 2',fill:'none',stroke:'#6b4a2a','stroke-width':'.8'},g);
+}
+camel(8.5,32,false);camel(9.6,31.85,true);
+/* пирамиды и сфинкс (Египет) */
+function pyramid(lo,la,w,h){
+ const x=X(lo),y=Y(la);
+ E('path',{d:`M${x-w} ${y} L${x} ${y-h} L${x} ${y} Z`,fill:'#e3c27f',stroke:'#a9863f','stroke-width':'.8'},landmarks);
+ E('path',{d:`M${x} ${y-h} L${(x+w*.85).toFixed(1)} ${y} L${x} ${y} Z`,fill:'#c69a4e',stroke:'#a9863f','stroke-width':'.8'},landmarks);
+}
+pyramid(30.6,30.05,17,20);pyramid(31.35,29.9,11,13);pyramid(30,30.2,8,9);
+{const sx=X(32.5),sy=Y(30.0);
+ E('path',{d:`M${sx-8} ${sy} L${sx-8} ${sy-3} Q${sx-8} ${sy-6} ${sx-4} ${sy-6} L${sx+1} ${sy-6} L${sx+1} ${sy-8} L${sx+3} ${sy-8} L${sx+3} ${sy-5} L${sx+7} ${sy-5} L${sx+7} ${sy} Z`,fill:'#d8b26b',stroke:'#a9863f','stroke-width':'.7'},landmarks);}
+/* греческий храм (Эллада) */
+{const tx=X(21.6),ty=Y(38.45);
+ E('rect',{x:tx-14,y:ty-1,width:28,height:3,fill:'#d9cba8',stroke:'#8a6f4a','stroke-width':'.7'},landmarks);
+ E('rect',{x:tx-12,y:ty-3,width:24,height:2,fill:'#e7dbc0',stroke:'#8a6f4a','stroke-width':'.6'},landmarks);
+ for(let i=0;i<6;i++)E('rect',{x:(tx-11+i*4.4).toFixed(1),y:ty-13,width:2,height:10,fill:'#f2e6cd',stroke:'#8a6f4a','stroke-width':'.6'},landmarks);
+ E('rect',{x:tx-13,y:ty-15,width:26,height:2,fill:'#e7dbc0',stroke:'#8a6f4a','stroke-width':'.6'},landmarks);
+ E('path',{d:`M${tx-14} ${ty-15} L${tx} ${ty-20} L${tx+14} ${ty-15} Z`,fill:'#e7dbc0',stroke:'#8a6f4a','stroke-width':'.7'},landmarks);}
+/* колосс Родосский с отблеском бронзы */
+{const cx=X(28.15),cy=Y(36.28);
+ E('rect',{x:cx-8,y:cy-2,width:16,height:4,fill:'#c9a25e',stroke:'#8a6f4a','stroke-width':'.7'},landmarks);
+ E('path',{d:`M${cx-4} ${cy-2} L${cx-3.4} ${cy-12} M${cx+4} ${cy-2} L${cx+3.4} ${cy-12}`,fill:'none',stroke:'#b3722d','stroke-width':'2.4','stroke-linecap':'round'},landmarks);
+ E('path',{d:`M${cx-4.5} ${cy-12} C ${cx-5} ${cy-20} ${cx-4} ${cy-25} ${cx-2.5} ${cy-27} L${cx+2.5} ${cy-27} C ${cx+4} ${cy-25} ${cx+5} ${cy-20} ${cx+4.5} ${cy-12} Z`,fill:'#c98a3f',stroke:'#8a5626','stroke-width':'.8'},landmarks);
+ E('circle',{cx:cx,cy:cy-29.4,r:2.4,fill:'#c98a3f',stroke:'#8a5626','stroke-width':'.7'},landmarks);
+ E('path',{d:`M${cx-4} ${cy-24} C ${cx-7.5} ${cy-21} ${cx-8.5} ${cy-17} ${cx-7.5} ${cy-13.5}`,fill:'none',stroke:'#b3722d','stroke-width':'2','stroke-linecap':'round'},landmarks);
+ E('path',{d:`M${cx+3.5} ${cy-25} C ${cx+6} ${cy-28.5} ${cx+7.5} ${cy-32} ${cx+8} ${cy-35}`,fill:'none',stroke:'#b3722d','stroke-width':'2','stroke-linecap':'round'},landmarks);
+ const fl=E('circle',{cx:cx+8.6,cy:cy-37,r:1.8,fill:'#f0a24a'},landmarks);
+ anim(fl,'opacity','.3;.85;.3','2.4s');
+ E('circle',{cx:cx+8.6,cy:cy-37,r:.8,fill:'#ffd98a'},landmarks);}
+/* вулкан Этна с дымом */
+{const eg=E('g',{transform:`translate(${X(14.2).toFixed(1)} ${Y(37.55).toFixed(1)}) scale(1.25)`},landmarks);
+ E('path',{d:'M-20 0 L-3 -17 L-1 -14 L1 -17 L18 0 Z',fill:'#9a7a58',stroke:'#6b4a30','stroke-width':'1','stroke-linejoin':'round'},eg);
+ const gl=E('circle',{cx:0,cy:-16.5,r:1.6,fill:'#e0603c'},eg);
+ anim(gl,'opacity','.4;.9;.4','2.2s');
+ [[0,4.5,'0 0;4 -26'],[-2.5,6,'0 0;-3 -30']].forEach(([d0,dur,dr])=>{
+  const w=E('g',{transform:'translate(0 -18)'},eg);
+  const wi=E('g',{},w);
+  if(!reduced){E('animateTransform',{attributeName:'transform',type:'translate',values:dr,dur:dur+'s',begin:'-'+d0+'s',repeatCount:'indefinite'},wi);
+   E('animate',{attributeName:'opacity',values:'.55;0',dur:dur+'s',begin:'-'+d0+'s',repeatCount:'indefinite'},wi);}
+  E('circle',{cx:0,cy:0,r:3,fill:'#c7c1ba',opacity:'.55'},wi);});}
+/* троянский конь */
+{const hx=X(27.6),hy=Y(39.0);
+ E('path',{d:`M${hx-6} ${hy} L${hx-6} ${hy-6} Q${hx-6} ${hy-9} ${hx-3} ${hy-9} L${hx+3} ${hy-9} Q${hx+6} ${hy-9} ${hx+6} ${hy-6} L${hx+6} ${hy} Z`,fill:'#8a6238',stroke:'#5d4526','stroke-width':'.8'},landmarks);
+ E('path',{d:`M${hx+3} ${hy-9} L${hx+4} ${hy-13} L${hx+6} ${hy-12.5} L${hx+5.5} ${hy-9}`,fill:'#8a6238',stroke:'#5d4526','stroke-width':'.8'},landmarks);
+ E('path',{d:`M${hx-4.5} ${hy} L${hx-4.5} ${hy+4} M${hx-2} ${hy} L${hx-2} ${hy+4} M${hx+2} ${hy} L${hx+2} ${hy+4} M${hx+4.5} ${hy} L${hx+4.5} ${hy+4}`,stroke:'#5d4526','stroke-width':'1','stroke-linecap':'round'},landmarks);
+ E('path',{d:`M${hx-6} ${hy-7} L${hx-8.5} ${hy-4}`,fill:'none',stroke:'#5d4526','stroke-width':'.9','stroke-linecap':'round'},landmarks);}
+/* ветры у острова Эола */
+function swirl(lo,la,s,ph){
+ const g=E('g',{transform:`translate(${X(lo).toFixed(1)} ${Y(la).toFixed(1)}) scale(${s})`},landmarks);
+ const p=E('path',{d:'M0 0 C 5 -3 11 -1 11 3 C 11 6 8 7 6 6 C 4.5 5 5 3 6.5 3',fill:'none',stroke:'#d8ecf4','stroke-width':'1.4','stroke-linecap':'round',opacity:'.55'},g);
+ if(!reduced){E('animateTransform',{attributeName:'transform',type:'rotate',values:'-14 5 2;14 5 2;-14 5 2',dur:'7s',begin:'-'+ph.toFixed(1)+'s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.4 0 .6 1;.4 0 .6 1'},g);
+  E('animate',{attributeName:'opacity',values:'.3;.7;.3',dur:'7s',begin:'-'+ph.toFixed(1)+'s',repeatCount:'indefinite'},p);}
+}
+swirl(13.6,36.4,1,0);swirl(15.1,35.4,.8,2);swirl(13.2,35.5,.9,4);
+
+const seaNames=E('g',{'font-style':'italic',opacity:'.85'},world);
+[['Средиземное море',13,34.8,20,-4],['Эгейское море',25.2,38.8,15,0],['Ионическое море',18.5,36.8,13,-10],['Адриатическое море',15.8,43.2,12,-62],['Тирренское море',11.8,39.8,12,-15],['Чёрное море',34,43,14,0],['Атлантический океан',-9.5,40,12,-90]].forEach(([s,lo,la,sz,rot])=>T(seaNames,X(lo),Y(la),s,sz,'#cfe6ee','middle',{transform:`rotate(${rot} ${X(lo)} ${Y(la)})`,'letter-spacing':'1'}));
+const landNames=E('g',{'font-weight':'bold','letter-spacing':'2'},world);
+[['ИБЕРИЯ',-2.6,39.7,13],['ГАЛЛИЯ',6.9,46.2,13],['ИТАЛИЯ',11.6,43.6,12,-58],['ЭЛЛАДА',23.4,40.5,12],['ПЕЛОПОННЕС',22.3,37.3,9],['ФРАКИЯ',26.5,41.9,12],['МАКЕДОНИЯ',22.3,41.4,10],['МАЛАЯ АЗИЯ',32,39.3,13],['ЛИВИЯ',17,29.3,14],['ЕГИПЕТ',30.5,29.6,14],['ФИНИКИЯ',36.4,34,10,-70],['СИЦИЛИЯ',13.2,37.3,9],['САРДИНИЯ',9,40.1,8,-80],['КОРСИКА',9,42.4,7,-80],['КРИТ',24.8,35.3,9],['КИПР',33.4,35.2,8]].forEach(([s,lo,la,sz,rot])=>T(landNames,X(lo),Y(la),s,sz,'#6b4a20','middle',rot?{transform:`rotate(${rot} ${X(lo)} ${Y(la)})`}:{}));
+
+/* route */
+const WP={1:[[24.5,37.0],[23,34.6],[17,33.6]],2:[[12.5,35.5]],4:[[12,39.5],[10,40.5]],5:[[11,40.8]],6:[[10.5,43.5]],7:[[12.5,42.5],[13.5,41.0]],10:[[12,35.8],[6,36.2]],11:[[6,37.5],[12,37.8],[16,37.6],[18.5,38.6]]};
+const routePts=[],stopIdx=[];
+STOPS.forEach((s,i)=>{stopIdx.push(routePts.length);routePts.push([s.x,s.y]);(WP[i]||[]).forEach(([lo,la])=>routePts.push([X(lo),Y(la)]));});
+const routeD=smoothOpen(routePts);
+const routeG=E('g',{},world);
+const routePath=E('path',{d:routeD,fill:'none',stroke:'#d1492f','stroke-width':'3','stroke-dasharray':'9 6','stroke-linecap':'round',opacity:'.85'},routeG);
+const traveled=E('path',{d:routeD,fill:'none',stroke:'#e0a43c','stroke-width':'4','stroke-linecap':'round',filter:'url(#glow)'},routeG);
+const totalLen=routePath.getTotalLength();
+traveled.setAttribute('stroke-dasharray',totalLen);traveled.setAttribute('stroke-dashoffset',totalLen);
+const stopLen=stopIdx.map(ix=>{const s=routePts[ix];let best=0,bd=1e9;for(let i=0;i<=2000;i++){const l=totalLen*i/2000,p=routePath.getPointAtLength(l);const d=(p.x-s[0])**2+(p.y-s[1])**2;if(d<bd){bd=d;best=l;}}return best;});
+
+const stopG=E('g',{},world);
+STOPS.forEach((s,i)=>{
+  const g=E('g',{class:'stop','data-i':i},stopG);
+  E('circle',{class:'ring',cx:s.x,cy:s.y,r:12,fill:'#e0a43c',stroke:'#7c2b18','stroke-width':'2',filter:'url(#sh)'},g);
+  T(g,s.x,s.y+4,String(i+1),11,'#2b1c10','middle',{'font-weight':'bold','pointer-events':'none'});
+  T(g,s.x+s.lx,s.y+s.ly,`${i+1}. ${s.n}`,12,'#2b1c10',s.la,{'font-weight':'bold','pointer-events':'none',stroke:'#f3e6c8','stroke-width':'3','paint-order':'stroke'});
+  g.addEventListener('click',ev=>{ev.stopPropagation();jumpTo(i);});
+});
+
+/* ---------- THE SHIP: a Greek black ship ---------- */
+const wake=E('g',{},world);
+const shipOuter=E('g',{id:'ship'},world);
+E('ellipse',{cx:2,cy:-16,rx:58,ry:44,fill:'url(#auraG)'},shipOuter);
+E('ellipse',{cx:2,cy:13,rx:36,ry:5,fill:'#04202c',opacity:'.28',filter:'url(#soft)'},shipOuter);
+const HULL='M -32,-7 C -14,-2 16,-2 34,-8 L 40,-11 C 43,-5 45,-1 47,2 L 36,5 C 22,11 4,13 -10,12 C -22,11 -30,4 -32,-7 Z';
+E('path',{id:'hullPath',d:HULL,fill:'none'},defs);
+E('use',{href:'#hullPath',transform:'translate(0,27) scale(1,-0.4)',fill:'#062a3a',opacity:'.2',filter:'url(#soft)'},shipOuter);
+const bobT=E('g',{},shipOuter);
+if(!reduced)E('animateTransform',{attributeName:'transform',type:'translate',values:'0 0;0 -2.2;0 0',dur:'3.6s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.4 0 .6 1;.4 0 .6 1'},bobT);
+const bobR=E('g',{},bobT);
+if(!reduced)E('animateTransform',{attributeName:'transform',type:'rotate',values:'-1.3 0 0;1.3 0 0;-1.3 0 0',dur:'5.2s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.4 0 .6 1;.4 0 .6 1'},bobR);
+const art=E('g',{filter:'url(#shipSh)'},bobR);
+
+/* oars (rowing) */
+const oars=E('g',{},art);
+for(let i=0;i<9;i++){
+  const x=-26+i*6.4;
+  const pivot=E('g',{transform:`translate(${x.toFixed(1)},5)`},oars);
+  const swing=E('g',{},pivot);
+  if(!reduced)E('animateTransform',{attributeName:'transform',type:'rotate',values:`-11 0 0;11 0 0;-11 0 0`,dur:'1.9s',begin:(-i*0.13).toFixed(2)+'s',repeatCount:'indefinite',calcMode:'spline',keyTimes:'0;0.5;1',keySplines:'.45 0 .55 1;.45 0 .55 1'},swing);
+  E('line',{x1:0,y1:0,x2:9,y2:12,stroke:'#5a3a1a','stroke-width':'1.5','stroke-linecap':'round'},swing);
+  E('ellipse',{cx:9.6,cy:12.8,rx:1.5,ry:2.6,fill:'#7a4a20',transform:'rotate(38 9.6 12.8)'},swing);
+}
+/* steering oar */
+E('line',{x1:-29,y1:-3,x2:-41,y2:13,stroke:'#5a3a1a','stroke-width':'2.2','stroke-linecap':'round'},art);
+E('ellipse',{cx:-42,cy:14.5,rx:2.6,ry:4.6,fill:'#7a4a20',transform:'rotate(-35 -42 14.5)'},art);
+/* stern post (aphlaston) */
+E('path',{d:'M -32,-7 C -38,-14 -43,-20 -40,-26 C -37.5,-31 -31,-30.5 -30.5,-25.5 C -30,-21.5 -34.5,-20.5 -35.5,-24',fill:'none',stroke:'#5a3a1a','stroke-width':'3.4','stroke-linecap':'round'},art);
+E('path',{d:'M -32,-7 C -38,-14 -43,-20 -40,-26',fill:'none',stroke:'#8a5626','stroke-width':'1.4','stroke-linecap':'round'},art);
+/* hull */
+E('path',{d:HULL,fill:'url(#hullG)',stroke:'#2b1c10','stroke-width':'1.4','stroke-linejoin':'round'},art);
+E('path',{d:'M -30,-4.2 C -12,0.8 16,0.8 34,-5.2',fill:'none',stroke:'#b23c24','stroke-width':'3.2','stroke-linecap':'round'},art);
+E('path',{d:'M -30,-6.4 C -12,-1.4 16,-1.4 34,-7.4',fill:'none',stroke:'#e0a43c','stroke-width':'1','stroke-linecap':'round',opacity:'.85'},art);
+E('path',{d:'M -27,3.4 C -12,7.6 12,7.8 32,1.6',fill:'none',stroke:'#2b1c10','stroke-width':'.7',opacity:'.5'},art);
+E('path',{d:'M -22,7 C -8,10.6 10,10.8 28,4.6',fill:'none',stroke:'#2b1c10','stroke-width':'.7',opacity:'.35'},art);
+/* bronze ram */
+E('path',{d:'M 35,1 L 50,3.4 L 35,6.4 Z',fill:'url(#bronzeG)',stroke:'#6b4019','stroke-width':'.9','stroke-linejoin':'round'},art);
+E('line',{x1:38,y1:2.2,x2:38,y2:5.2,stroke:'#6b4019','stroke-width':'.7'},art);
+E('line',{x1:43,y1:2.8,x2:43,y2:4.6,stroke:'#6b4019','stroke-width':'.7'},art);
+/* prow stem + eye */
+E('path',{d:'M 40,-11 C 42,-15 43,-18 42,-21',fill:'none',stroke:'#5a3a1a','stroke-width':'2.6','stroke-linecap':'round'},art);
+E('path',{d:'M 25.5,-4 Q 30,-8.6 34.5,-4 Q 30,0.4 25.5,-4 Z',fill:'#f7eed8',stroke:'#2b1c10','stroke-width':'.9'},art);
+E('circle',{cx:30,cy:-4,r:1.6,fill:'#2b1c10'},art);
+E('path',{d:'M 25.6,-6.6 Q 30,-10 34.4,-6.6',fill:'none',stroke:'#b23c24','stroke-width':'1'},art);
+/* shields along the gunwale */
+[-26,-18,-10,-2,6,14,22].forEach((x,i)=>{
+  const y=-7+5*(1-Math.pow(x/34,2))+2.6;
+  E('circle',{cx:x,cy:y.toFixed(1),r:3.4,fill:i%2?'#1f5f7a':'#b23c24',stroke:'#e0a43c','stroke-width':'.9'},art);
+  E('circle',{cx:x,cy:y.toFixed(1),r:1,fill:'#f0c274',opacity:'.9'},art);
+});
+/* mast */
+E('path',{d:'M 0.2,-3 L 1.4,-50 L 3.4,-50 L 4.6,-3 Z',fill:'url(#mastG)',stroke:'#2b1c10','stroke-width':'.7'},art);
+/* rigging */
+const rope=(d,w)=>E('path',{d,fill:'none',stroke:'#6b4a2a','stroke-width':w||'.7',opacity:'.85','stroke-linecap':'round'},art);
+rope('M 2.4,-50 L 41,-12');rope('M 2.4,-50 L -39,-24');
+rope('M -24,-45 L -28,-6');rope('M 28,-45 L 33,-8');
+/* sail */
+const S0='M -22,-44 C -18,-31 -16,-23 -18,-14 C -6,-9 12,-9 24,-14 C 26,-24 26,-34 26,-44 C 12,-47 -8,-47 -22,-44 Z';
+const S1='M -22,-44 C -17,-31 -14,-22 -17,-13 C -5,-7 13,-7 25,-13 C 28,-24 28,-34 26,-44 C 12,-47 -8,-47 -22,-44 Z';
+const sail=E('path',{d:S0,fill:'url(#sailG)',stroke:'#a98d5f','stroke-width':'1','stroke-linejoin':'round'},art);
+anim(sail,'d',S0+';'+S1+';'+S0,'5.4s');
+E('path',{d:'M -22,-44 C -18,-31 -16,-23 -18,-14 C -13,-11.5 -9,-10.6 -5,-10.2 C -6,-22 -7,-33 -8,-45.6 Z',fill:'#b99f74',opacity:'.28'},art);
+[[-11,-45.4,-9,-11],[2,-46,3,-9.4],[15,-45.4,16,-11]].forEach(([x1,y1,x2,y2])=>E('path',{d:`M ${x1},${y1} C ${x1+1},${(y1+y2)/2} ${x2-1},${(y1+y2)/2} ${x2},${y2}`,fill:'none',stroke:'#b99f74','stroke-width':'.7',opacity:'.7'},art));
+E('path',{d:'M -17,-20 C -4,-16 12,-16 24,-20',fill:'none',stroke:'#b99f74','stroke-width':'.6',opacity:'.6'},art);
+/* greek meander on the sail */
+const meander=E('g',{stroke:'#b23c24','stroke-width':'1.1',fill:'none',opacity:'.75','stroke-linejoin':'miter'},art);
+for(let i=0;i<5;i++){const x=-14+i*7;E('path',{d:`M ${x},-18.5 h5.2 v5.2 h-3.4 v-3.4 h1.6`},meander);}
+/* yard */
+E('path',{d:'M -25,-44.6 Q 2,-48.4 29,-44.6',fill:'none',stroke:'url(#mastG)','stroke-width':'3','stroke-linecap':'round'},art);
+E('path',{d:'M -25,-44.6 Q 2,-48.4 29,-44.6',fill:'none',stroke:'#2b1c10','stroke-width':'.6',opacity:'.5'},art);
+rope('M -18,-14 L -25,-5');rope('M 24,-14 L 31,-7');
+/* masthead + pennant */
+E('circle',{cx:2.4,cy:-51,r:2,fill:'url(#bronzeG)',stroke:'#6b4019','stroke-width':'.6'},art);
+const P0='M 4,-52.5 C 12,-54.5 17,-50.5 25,-52.5 L 25,-48.5 C 17,-46.5 12,-50.5 4,-48.5 Z';
+const P1='M 4,-52.5 C 12,-50.5 17,-54.5 25,-51.5 L 25,-47.5 C 17,-50.5 12,-46.5 4,-48.5 Z';
+const pen=E('path',{d:P0,fill:'#b23c24',stroke:'#7c2b18','stroke-width':'.6'},art);
+anim(pen,'d',P0+';'+P1+';'+P0,'1.7s');
+/* crew: helmsman & Odysseus */
+const helm=E('g',{transform:'translate(-27,-9)'},art);
+E('path',{d:'M -2.2,-2.4 L 2.2,-2.4 L 3,3.6 L -3,3.6 Z',fill:'#7c2b18',stroke:'#2b1c10','stroke-width':'.5'},helm);
+E('circle',{cx:0,cy:-4.2,r:1.8,fill:'#2b1c10'},helm);
+E('line',{x1:1.6,y1:-1,x2:-3.4,y2:2.4,stroke:'#2b1c10','stroke-width':'1'},helm);
+const hero=E('g',{transform:'translate(27,-11)'},art);
+E('path',{d:'M -2.4,-2.6 L 2.4,-2.6 L 3.4,3.8 L -3.4,3.8 Z',fill:'#1f5f7a',stroke:'#2b1c10','stroke-width':'.5'},hero);
+E('circle',{cx:0,cy:-4.6,r:1.9,fill:'#2b1c10'},hero);
+E('path',{d:'M -2.2,-6 Q 0,-9.4 2.2,-6 Z',fill:'url(#bronzeG)'},hero);
+E('path',{d:'M 0,-9 Q 3.4,-11.4 4.6,-9.6',fill:'none',stroke:'#b23c24','stroke-width':'1.2','stroke-linecap':'round'},hero);
+E('line',{x1:3.6,y1:-9,x2:3.6,y2:4.2,stroke:'#5a3a1a','stroke-width':'.9'},hero);
+E('path',{d:'M 3.6,-11.4 L 5,-9 L 2.2,-9 Z',fill:'url(#bronzeG)'},hero);
+/* bow wave (water, does not bob) */
+const bow=E('g',{},shipOuter);
+const bowP=E('path',{d:'M 33,4 Q 43,1.5 52,5 Q 43,8.5 33,7.5 Z',fill:'#ffffff',opacity:'.5'},bow);
+anim(bowP,'opacity','.3;.62;.3','1.9s');
+E('path',{d:'M -34,6 Q -44,9 -52,7',fill:'none',stroke:'#ffffff','stroke-width':'1.6',opacity:'.35','stroke-linecap':'round'},bow);
+const fx=E('g',{},world);
+
+/* compass / cartouche / scale */
+const deco=E('g',{},world);
+const comp=E('g',{transform:'translate(255,532)'},deco);
+E('circle',{r:42,fill:'#f3e6c8',stroke:'#7a5a2e','stroke-width':'2',opacity:'.92'},comp);
+E('circle',{r:32,fill:'none',stroke:'#7a5a2e','stroke-width':'1'},comp);
+E('path',{d:'M0 -30 L5 -8 L0 -14 L-5 -8 Z',fill:'#7c2b18'},comp);
+E('path',{d:'M0 30 L5 8 L0 14 L-5 8 Z',fill:'#b99a63'},comp);
+E('path',{d:'M-30 0 L-8 -5 L-14 0 L-8 5 Z',fill:'#b99a63'},comp);
+E('path',{d:'M30 0 L8 -5 L14 0 L8 5 Z',fill:'#b99a63'},comp);
+T(comp,0,-20,'С',10,'#7c2b18','middle',{'font-weight':'bold'});
+const cart=E('g',{transform:'translate(168,63)'},deco);
+E('rect',{x:-70,y:-30,width:250,height:58,rx:8,fill:'#f3e6c8',stroke:'#7a5a2e','stroke-width':'2',opacity:'.94'},cart);
+T(cart,55,-6,'ΟΔΥΣΣΕΙΑ',20,'#7c2b18','middle',{'font-weight':'bold','letter-spacing':'3'});
+T(cart,55,15,'Путь героя домой · 14 остановок',11,'#5d4526','middle',{'font-style':'italic'});
+const sc=E('g',{transform:'translate(555,578)'},deco);
+E('rect',{x:-12,y:-14,width:174,height:38,rx:6,fill:'#f3e6c8',stroke:'#7a5a2e','stroke-width':'1.5',opacity:'.92'},sc);
+E('line',{x1:0,y1:0,x2:150,y2:0,stroke:'#6b4a20','stroke-width':'2'},sc);
+[0,50,100,150].forEach(x=>E('line',{x1:x,y1:-4,x2:x,y2:4,stroke:'#6b4a20','stroke-width':'2'},sc));
+T(sc,75,18,'≈ 500 км',10,'#6b4a20','middle');
+
+/* ---------- view ---------- */
+let view={k:1,tx:0,ty:0};
+function applyView(){world.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.k})`);}
+const stage=document.getElementById('stage');
+/* начальный вид: маршрут занимает почти весь экран, пустые края обрезаны */
+function fitRoute(){
+ const cw=svg.clientWidth||stage.clientWidth,ch=svg.clientHeight||stage.clientHeight;
+ if(!cw||!ch){view={k:1,tx:0,ty:0};applyView();return;}
+ const s=Math.min(cw/1400,ch/800),visW=cw/s,visH=ch/s;
+ const insetR=cw>860?215:14,insetB=64; /* резерв под легенду и панель прогресса */
+ let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+ routePts.forEach(p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});
+ const padL=85,padR=130,padT=70,padB=70; /* запасы под подписи остановок */
+ minX-=padL;minY-=padT;maxX+=padR;maxY+=padB;
+ const availW=visW-insetR/s,availH=visH-insetB/s;
+ const k=Math.min(availW/(maxX-minX),availH/(maxY-minY));
+ view={k,tx:700-(insetR/s)/2-(minX+maxX)/2*k,ty:400-(insetB/s)/2-(minY+maxY)/2*k};
+ applyView();
+}
+const fit=fitRoute;
+fitRoute();
+function clientToVB(cx,cy){const m=svg.getScreenCTM();if(!m)return{x:0,y:0};
+ if(window.DOMPoint)return new DOMPoint(cx,cy).matrixTransform(m.inverse());
+ const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse());}
+function zoomAt(cx,cy,f){const p=clientToVB(cx,cy);const k2=Math.min(6,Math.max(.7,view.k*f));
+ const wx=(p.x-view.tx)/view.k,wy=(p.y-view.ty)/view.k;view.k=k2;view.tx=p.x-wx*k2;view.ty=p.y-wy*k2;applyView();}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,Math.exp(-e.deltaY*.0012));},{passive:false});
+let drag=null;
+svg.addEventListener('pointerdown',e=>{const p=clientToVB(e.clientX,e.clientY);drag={px:p.x,py:p.y,tx:view.tx,ty:view.ty,id:e.pointerId,cap:false};svg.classList.add('drag');});
+svg.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=clientToVB(e.clientX,e.clientY);
+ if(!drag.cap){if(Math.abs(p.x-drag.px)<3&&Math.abs(p.y-drag.py)<3)return;drag.cap=true;try{svg.setPointerCapture(e.pointerId);}catch(_){}}
+ view.tx=drag.tx+(p.x-drag.px);view.ty=drag.ty+(p.y-drag.py);applyView();});
+const endDrag=()=>{drag=null;svg.classList.remove('drag');};
+svg.addEventListener('pointerup',endDrag);svg.addEventListener('pointercancel',endDrag);
+document.getElementById('zin').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.3);};
+document.getElementById('zout').onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,.75);};
+document.getElementById('zfit').onclick=fit;
+
+/* ---------- audio ---------- */
+let AC=null,master=null,soundOn=true;
+function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+ master=AC.createGain();master.gain.value=soundOn?.5:0;master.connect(AC.destination);
+ const len=AC.sampleRate*2,buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+ const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=420;const g=AC.createGain();g.gain.value=.06;
+ const lfo=AC.createOscillator();lfo.frequency.value=.13;const lg=AC.createGain();lg.gain.value=140;lfo.connect(lg);lg.connect(f.frequency);lfo.start();
+ src.connect(f);f.connect(g);g.connect(master);src.start();}
+function beep(f0,f1,dur,type,vol){if(!soundOn||!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.05);}
+const sClick=()=>beep(600,320,.08,'sine',.2);
+const sArrive=()=>{beep(523,0,.14,'triangle',.25);setTimeout(()=>beep(784,0,.2,'triangle',.22),120);};
+const sFinish=()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,0,.22,'triangle',.25),i*140));};
+document.getElementById('sndBtn').onclick=function(){audio();soundOn=!soundOn;this.textContent=soundOn?'🔊':'🔇';this.classList.toggle('off',!soundOn);if(AC)master.gain.value=soundOn?.5:0;};
+document.addEventListener('pointerdown',()=>{audio();if(AC&&AC.state==='suspended')AC.resume();});
+
+/* ---------- journey ---------- */
+let cur=0,playing=false,animId=null,curLen=0,face=1;
+const popup=document.getElementById('popup'),toast=document.getElementById('toast'),startBtn=document.getElementById('startBtn');
+function setShip(l){const p=routePath.getPointAtLength(l);
+ const a=routePath.getPointAtLength(Math.max(0,l-2)),b=routePath.getPointAtLength(Math.min(totalLen,l+2));
+ const dx=b.x-a.x,dy=b.y-a.y;
+ if(Math.abs(dx)>0.4)face=dx<0?-1:1;
+ const tilt=Math.max(-12,Math.min(12,Math.atan2(dy,Math.abs(dx)+.001)*180/Math.PI*.18))*face;
+ shipOuter.setAttribute('transform',`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) scale(${(face*.95).toFixed(2)} .95) rotate(${tilt.toFixed(2)})`);
+ return p;}
+setShip(0);
+function pulse(x,y){const c=E('circle',{cx:x,cy:y,r:10,fill:'none',stroke:'#e0a43c','stroke-width':3,opacity:'.95'},fx);
+ E('animate',{attributeName:'r',from:10,to:48,dur:'.95s',fill:'freeze'},c);
+ E('animate',{attributeName:'opacity',from:'.95',to:'0',dur:'.95s',fill:'freeze'},c);
+ setTimeout(()=>c.remove(),1000);
+ if(reduced)return;
+ for(let i=0;i<6;i++){const a=Math.PI*2*i/6,d=34;const s=E('circle',{cx:x,cy:y,r:2.2,fill:'#ffd98a'},fx);
+  E('animate',{attributeName:'cx',from:x,to:x+Math.cos(a)*d,dur:'.8s',fill:'freeze'},s);
+  E('animate',{attributeName:'cy',from:y,to:y+Math.sin(a)*d,dur:'.8s',fill:'freeze'},s);
+  E('animate',{attributeName:'opacity',from:'1',to:'0',dur:'.8s',fill:'freeze'},s);
+  setTimeout(()=>s.remove(),850);}}
+function updateUI(){
+ document.getElementById('statusChip').textContent=`⚓ ${cur+1} / ${STOPS.length}`;
+ const pr=document.getElementById('progress');pr.innerHTML='';
+ STOPS.forEach((s,i)=>{const b=document.createElement('button');b.className='pstep'+(i<cur?' done':i===cur?' active':'');b.textContent=i+1;b.title=s.n;b.onclick=()=>{sClick();jumpTo(i);};pr.appendChild(b);});
+ document.querySelectorAll('.stop').forEach((g,i)=>{g.classList.toggle('done',i<cur);g.classList.toggle('active',i===cur);});
+ traveled.setAttribute('stroke-dashoffset',totalLen-stopLen[cur]);
+}
+function showToast(m){toast.textContent=m;toast.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>toast.classList.remove('show'),2600);}
+function openPopup(i){
+ const s=STOPS[i];const g=document.querySelectorAll('.stop')[i];const r=g.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ popup.innerHTML=`<button class="x" onclick="closePopup()">✕</button><div class="meander"></div><h3><span class="num">${i+1}</span>${s.n}</h3><div class="loc">📍 ${s.loc}</div><img class="ph" src="${s.img}" alt="${s.n}"><p>${s.d}</p>${i<STOPS.length-1?'<button class="next" onclick="sailNext()">Продолжить плавание →</button>':'<button class="next" onclick="finishJourney()">🏠 Завершить путь</button>'}`;
+ popup.classList.add('show');
+ let left=r.left-sr.left+r.width/2+18,top=r.top-sr.top-40;
+ const pw=popup.offsetWidth,ph=popup.offsetHeight;
+ if(left+pw>sr.width-10)left=r.left-sr.left-pw-18;
+ left=Math.max(10,Math.min(left,sr.width-pw-10));top=Math.max(10,Math.min(top,sr.height-ph-10));
+ popup.style.left=left+'px';popup.style.top=top+'px';}
+window.closePopup=()=>popup.classList.remove('show');
+/* вступительный попап: отплытие из Трои по нажатию «Старт» */
+function showDeparture(){
+ const s=STOPS[0];
+ popup.innerHTML=`<button class="x" onclick="closePopup()">✕</button><div class="meander"></div><h3><span class="num">⛵</span>Отплытие из Трои</h3><div class="loc">📍 ${s.loc}</div><img class="ph" src="${s.img}" alt="Отплытие из Трои"><p>Десять лет осады позади: Троя пала. Одиссей с двенадцатью кораблями и верными спутниками поднимает паруса и выходит в открытое море — навстречу дому и судьбе. Впереди весь путь героя: 13 остановок до Итаки.</p><button class="next" onclick="sailNext()">⚓ Отплыть в путь →</button>`;
+ popup.classList.add('show');
+ const g=document.querySelectorAll('.stop')[0];const r=g.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ let left=r.left-sr.left+r.width/2+18,top=r.top-sr.top-40;
+ const pw=popup.offsetWidth,ph=popup.offsetHeight;
+ if(left+pw>sr.width-10)left=r.left-sr.left-pw-18;
+ left=Math.max(10,Math.min(left,sr.width-pw-10));top=Math.max(10,Math.min(top,sr.height-ph-10));
+ popup.style.left=left+'px';popup.style.top=top+'px';}
+function stopAnim(){if(animId)cancelAnimationFrame(animId);animId=null;}
+function sailTo(i){
+ stopAnim();playing=true;startBtn.textContent='⏸ Пауза';
+ const from=curLen,to=stopLen[i],dur=Math.max(800,Math.abs(to-from)/0.14),t0=performance.now();let lastFoam=0;
+ function step(now){
+  const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2;
+  curLen=from+(to-from)*e;const p=setShip(curLen);
+  if(now-lastFoam>110&&!reduced){lastFoam=now;
+   const f=E('ellipse',{cx:p.x-face*30,cy:p.y+7,rx:5,ry:2.4,fill:'#fff',opacity:'.45'},wake);
+   E('animate',{attributeName:'rx',from:5,to:15,dur:'1.2s',fill:'freeze'},f);
+   E('animate',{attributeName:'ry',from:2.4,to:5,dur:'1.2s',fill:'freeze'},f);
+   E('animate',{attributeName:'opacity',from:'.45',to:'0',dur:'1.2s',fill:'freeze'},f);
+   setTimeout(()=>f.remove(),1250);}
+  traveled.setAttribute('stroke-dashoffset',totalLen-curLen);
+  if(u<1)animId=requestAnimationFrame(step);
+  else{animId=null;cur=i;playing=false;startBtn.textContent='▶ Старт';updateUI();sArrive();pulse(STOPS[i].x,STOPS[i].y);openPopup(i);}
+ }
+ animId=requestAnimationFrame(step);}
+window.sailNext=()=>{closePopup();if(cur<STOPS.length-1)sailTo(cur+1);};
+function jumpTo(i){closePopup();stopAnim();playing=false;startBtn.textContent='▶ Старт';cur=i;curLen=stopLen[i];setShip(curLen);updateUI();pulse(STOPS[i].x,STOPS[i].y);openPopup(i);}
+window.finishJourney=()=>{closePopup();document.getElementById('finish').classList.add('show');sFinish();};
+function togglePlay(){audio();sClick();
+ if(playing){stopAnim();playing=false;startBtn.textContent='▶ Старт';return;}
+ if(cur<STOPS.length-1){
+  if(cur===0&&curLen===0){showDeparture();return;}
+  closePopup();sailTo(cur+1);}
+ else showToast('Путь завершён — нажмите ↺');}
+function resetAll(){sClick();stopAnim();playing=false;startBtn.textContent='▶ Старт';cur=0;curLen=0;face=1;setShip(0);updateUI();closePopup();document.getElementById('finish').classList.remove('show');fit();}
+startBtn.onclick=togglePlay;
+document.getElementById('resetBtn').onclick=resetAll;
+document.getElementById('againBtn').onclick=()=>{document.getElementById('finish').classList.remove('show');cur=0;curLen=0;face=1;setShip(0);updateUI();};
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();togglePlay();}
+ else if(e.code==='ArrowRight'){if(cur<STOPS.length-1){closePopup();sailTo(cur+1);}}
+ else if(e.code==='ArrowLeft'){if(cur>0)jumpTo(cur-1);}
+ else if(e.code==='KeyR')resetAll();
+ else if(e.code==='Escape')closePopup();});
+updateUI();
+showToast('Нажмите «▶ Старт», чтобы отправить корабль в путь');
+</script>
+</body>
+</html>
